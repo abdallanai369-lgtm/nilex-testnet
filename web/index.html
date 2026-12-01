@@ -1,5 +1,5 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NILEX Explorer (testnet)</title><link rel="stylesheet" href="/style.css"></head><body>
-<header><div class="wrap"><nav><b>NILEX</b><a class="on" href="/">Explorer</a><a href="/wallet">Wallet</a></nav></div></header>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NILEX Explorer (testnet)</title><link rel="stylesheet" href="style.css"></head><body>
+<header><div class="wrap"><nav><b>NILEX</b><a class="on" href="index.html">Explorer</a><a href="wallet.html">Wallet</a></nav></div></header>
 <div class="warn"><div class="wrap"><b>Testnet.</b> No monetary value. Not for sale, not listed, no price. Do not send real money to anyone for this coin.</div></div>
 <main class="wrap">
 <h1>Block explorer</h1>
@@ -16,7 +16,8 @@ const U=1e8,fmt=n=>(n/U).toLocaleString('en-US',{maximumFractionDigits:8});
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const short=(s,n=10)=>esc(s.slice(0,n)+'…'+s.slice(-6));
-const api=p=>fetch(p).then(r=>r.json());
+const NODE=(new URLSearchParams(location.search).get('node')||'').replace(/\/$/,'');
+const api=p=>fetch(NODE+p).then(r=>r.json());
 const ago=t=>{const s=Math.max(0,Math.round((Date.now()-t)/1000));return s<90?s+'s ago':s<5400?Math.round(s/60)+'m ago':Math.round(s/3600)+'h ago'};
 async function addrOf(pub){const d=await crypto.subtle.digest('SHA-256',Uint8Array.from(pub.match(/../g).map(h=>parseInt(h,16))));return 'nlx1'+[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,40)}
 async function refresh(){
@@ -27,7 +28,7 @@ async function refresh(){
     $('blocks').innerHTML=bl.map(b=>`<tr><td><a href="#b${b.height}">${b.height}</a></td><td class="mono">${short(b.hash)}</td><td class="mono"><a href="#a${b.miner}">${short(b.miner,8)}</a></td><td>${b.txs}</td><td>${ago(b.timestamp)}</td></tr>`).join('');
     const pool=await api('/mempool');
     $('pool').innerHTML=pool.length?(await Promise.all(pool.map(async t=>`<tr><td class="mono"><a href="#t${t.id}">${short(t.id,8)}</a></td><td class="mono">${short(await addrOf(t.from),8)}</td><td class="mono">${short(t.to,8)}</td><td>${fmt(t.amount)}</td></tr>`))).join(''):'<tr><td colspan="4">None</td></tr>';
-  }catch(e){$('stats').innerHTML='<div class="card err">Cannot reach node</div>'}
+  }catch(e){$('stats').innerHTML='<div class="card err">Cannot reach a node. This page only shows data from a running NILEX node. Run one locally (node bin/nilex.js node) or add ?node=http://host:8645 to the address.</div>'}
 }
 async function show(q){
   q=q.trim().replace(/^#/,'');if(!q)return;let h='';

@@ -1,5 +1,5 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NILEX Wallet (testnet)</title><link rel="stylesheet" href="/style.css"></head><body>
-<header><div class="wrap"><nav><b>NILEX</b><a href="/">Explorer</a><a class="on" href="/wallet">Wallet</a></nav></div></header>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NILEX Wallet (testnet)</title><link rel="stylesheet" href="style.css"></head><body>
+<header><div class="wrap"><nav><b>NILEX</b><a href="index.html">Explorer</a><a class="on" href="wallet.html">Wallet</a></nav></div></header>
 <div class="warn"><div class="wrap"><b>Testnet wallet.</b> Coins here have no value. The key is made in your browser and stays in this browser's storage for this node's address. Back it up if you care about the test coins. Nothing is sent to any server except signed transactions.</div></div>
 <main class="wrap">
 <h1>Wallet</h1>
@@ -34,18 +34,19 @@ async function create(){const k=await crypto.subtle.generateKey({name:'ECDSA',na
 async function load(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
   if(s){W=await build(s.priv,s.pub);start()}else $('none').style.display='block'}
 async function start(){$('none').style.display='none';$('have').style.display='block';$('addr').textContent=W.addr;refresh();setInterval(refresh,5000)}
-async function refresh(){try{const a=await fetch('/address/'+W.addr).then(r=>r.json());$('bal').textContent=fmt(a.balance)+' tNLX';$('nonce').textContent=a.nonce+1;W.nonce=a.nonce;
-  $('hist').innerHTML=a.txs.map(t=>`<tr><td>block ${t.height}</td><td>${t.to===W.addr?'received':'sent'}</td><td>${fmt(t.amount)}</td><td class="mono"><a href="/#t${t.id}">${esc(t.id.slice(0,10))}…</a></td></tr>`).join('')||'<tr><td>No activity yet. Mine some blocks to this address: <span class="mono">nilex mine '+W.addr+'</span></td></tr>'}catch(e){$('bal').textContent='node unreachable'}}
+const NODE=(new URLSearchParams(location.search).get('node')||'').replace(/\/$/,'');
+async function refresh(){try{const a=await fetch(NODE+'/address/'+W.addr).then(r=>r.json());$('bal').textContent=fmt(a.balance)+' tNLX';$('nonce').textContent=a.nonce+1;W.nonce=a.nonce;
+  $('hist').innerHTML=a.txs.map(t=>`<tr><td>block ${t.height}</td><td>${t.to===W.addr?'received':'sent'}</td><td>${fmt(t.amount)}</td><td class="mono"><a href="index.html#t${t.id}">${esc(t.id.slice(0,10))}…</a></td></tr>`).join('')||'<tr><td>No activity yet. Mine some blocks to this address: <span class="mono">nilex mine '+W.addr+'</span></td></tr>'}catch(e){$('bal').textContent='node unreachable'}}
 const units=s=>{if(!/^\d+(\.\d{1,8})?$/.test(s))return null;return Math.round(parseFloat(s)*U)};
 async function send(){
   const to=$('to').value.trim(),amount=units($('amt').value.trim()),fee=units($('fee').value.trim());
   if(!/^nlx1[0-9a-f]{40}$/.test(to))return $('msg').innerHTML='<span class="err">Recipient must be an nlx1... address.</span>';
   if(!amount||fee===null)return $('msg').innerHTML='<span class="err">Enter a valid amount and fee (up to 8 decimals).</span>';
-  const a=await fetch('/address/'+W.addr).then(r=>r.json());
+  const a=await fetch(NODE+'/address/'+W.addr).then(r=>r.json());
   const t={from:W.spki,to,amount,fee,nonce:a.nonce+1};
   const payload=JSON.stringify([t.from,t.to,t.amount,t.fee,t.nonce]);
   t.sig=hex(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},W.priv,new TextEncoder().encode(payload)));
-  const r=await fetch('/tx',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(t)}).then(r=>r.json());
+  const r=await fetch(NODE+'/tx',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(t)}).then(r=>r.json());
   $('msg').innerHTML=r.ok?'<span class="ok">Sent. It confirms when a miner includes it in a block. Tx '+esc((r.id||'').slice(0,12))+'…</span>':'<span class="err">Rejected: '+esc(r.error)+'</span>';refresh();
 }
 $('create').onclick=create;
