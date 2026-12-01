@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NILEX Explorer (testnet)</title><link rel="stylesheet" href="/style.css"></head><body>
+<header><div class="wrap"><nav><b>NILEX</b><a class="on" href="/">Explorer</a><a href="/wallet">Wallet</a></nav></div></header>
+<div class="warn"><div class="wrap"><b>Testnet.</b> No monetary value. Not for sale, not listed, no price. Do not send real money to anyone for this coin.</div></div>
+<main class="wrap">
+<h1>Block explorer</h1>
+<div class="row"><input id="q" placeholder="Block height, block hash, tx id or nlx1... address"><button id="go">Search</button></div>
+<div id="result"></div>
+<div class="grid" id="stats"></div>
+<h2>Latest blocks</h2>
+<table><thead><tr><th>Height</th><th>Hash</th><th>Miner</th><th>Txs</th><th>Time</th></tr></thead><tbody id="blocks"></tbody></table>
+<h2>Pending transactions</h2>
+<table><thead><tr><th>Tx</th><th>From</th><th>To</th><th>Amount</th></tr></thead><tbody id="pool"></tbody></table>
+</main>
+<script>
+const U=1e8,fmt=n=>(n/U).toLocaleString('en-US',{maximumFractionDigits:8});
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const short=(s,n=10)=>esc(s.slice(0,n)+'…'+s.slice(-6));
+const api=p=>fetch(p).then(r=>r.json());
+const ago=t=>{const s=Math.max(0,Math.round((Date.now()-t)/1000));return s<90?s+'s ago':s<5400?Math.round(s/60)+'m ago':Math.round(s/3600)+'h ago'};
+async function addrOf(pub){const d=await crypto.subtle.digest('SHA-256',Uint8Array.from(pub.match(/../g).map(h=>parseInt(h,16))));return 'nlx1'+[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,40)}
+async function refresh(){
+  try{
+    const s=await api('/status');
+    $('stats').innerHTML=[['Height',s.height],['Supply',fmt(s.supply)+' '+s.symbol],['Block reward',fmt(s.reward)],['Pending txs',s.mempool],['Peers',s.peers.length],['Block time target',s.blockTimeSec+'s']].map(([a,b])=>`<div class="card"><small>${a}</small><b>${esc(b)}</b></div>`).join('');
+    const bl=await api('/recent?n=15');
+    $('blocks').innerHTML=bl.map(b=>`<tr><td><a href="#b${b.height}">${b.height}</a></td><td class="mono">${short(b.hash)}</td><td class="mono"><a href="#a${b.miner}">${short(b.miner,8)}</a></td><td>${b.txs}</td><td>${ago(b.timestamp)}</td></tr>`).join('');
+    const pool=await api('/mempool');
+    $('pool').innerHTML=pool.length?(await Promise.all(pool.map(async t=>`<tr><td class="mono"><a href="#t${t.id}">${short(t.id,8)}</a></td><td class="mono">${short(await addrOf(t.from),8)}</td><td class="mono">${short(t.to,8)}</td><td>${fmt(t.amount)}</td></tr>`))).join(''):'<tr><td colspan="4">None</td></tr>';
+  }catch(e){$('stats').innerHTML='<div class="card err">Cannot reach node</div>'}
+}
+async function show(q){
+  q=q.trim().replace(/^#/,'');if(!q)return;let h='';
+  try{
+    if(/^b?\d+$/.test(q)||/^b[0-9a-f]{64}$/.test(q)){const b=await api('/block/'+q.replace(/^b/,''));if(b.error)throw b;
+      const rows=await Promise.all(b.txs.map(async t=>`<tr><td class="mono"><a href="#t${t.id}">${short(t.id,8)}</a></td><td class="mono">${short(await addrOf(t.from),8)}</td><td class="mono">${short(t.to,8)}</td><td>${fmt(t.amount)}</td></tr>`));
+      h=`<h2>Block ${b.height}</h2><div class="card mono">hash ${b.hash}<br>prev ${b.prevHash}<br>miner <a href="#a${b.miner}">${b.miner}</a><br>nonce ${b.nonce} · ${new Date(b.timestamp).toISOString()}<br>target ${b.target}</div><table><thead><tr><th>Tx</th><th>From</th><th>To</th><th>Amount</th></tr></thead><tbody>${rows.join('')||'<tr><td colspan=4>No transactions</td></tr>'}</tbody></table>`}
+    else if(/^t?[0-9a-f]{64}$/.test(q)){const id=q.replace(/^t/,'');let t=await api('/tx/'+id);if(t.error){const b=await api('/block/'+id);if(!b.error)return show('b'+id);throw t}
+      h=`<h2>Transaction</h2><div class="card mono">id ${t.id}<br>status ${t.status}${t.height!==undefined?' in block <a href="#b'+t.height+'">'+t.height+'</a>':''}<br>from ${await addrOf(t.from)}<br>to <a href="#a${t.to}">${t.to}</a><br>amount ${fmt(t.amount)} · fee ${fmt(t.fee)} · nonce ${t.nonce}</div>`}
+    else if(/^a?nlx1[0-9a-f]{40}$/.test(q)){const a=await api('/address/'+q.replace(/^a/,''));if(a.error)throw a;
+      h=`<h2>Address</h2><div class="card mono">${a.address}<br><b>${fmt(a.balance)} tNLX</b> · ${a.txs.length} recent txs</div><table><tbody>${a.txs.map(t=>`<tr><td class="mono"><a href="#t${t.id}">${short(t.id,8)}</a></td><td>block ${t.height}</td><td>${t.to===a.address?'in':'out'}</td><td>${fmt(t.amount)}</td></tr>`).join('')||'<tr><td>No transactions yet</td></tr>'}</tbody></table>`}
+    else h='<p class="err">Not a block, tx or address.</p>';
+  }catch(e){h='<p class="err">Not found.</p>'}
+  $('result').innerHTML=h;
+}
+$('go').onclick=()=>{location.hash=$('q').value.trim()};
+$('q').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
+addEventListener('hashchange',()=>show(location.hash));
+if(location.hash)show(location.hash);
+refresh();setInterval(refresh,5000);
+</script></body></html>

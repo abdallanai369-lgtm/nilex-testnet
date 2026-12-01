@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NILEX Wallet (testnet)</title><link rel="stylesheet" href="/style.css"></head><body>
+<header><div class="wrap"><nav><b>NILEX</b><a href="/">Explorer</a><a class="on" href="/wallet">Wallet</a></nav></div></header>
+<div class="warn"><div class="wrap"><b>Testnet wallet.</b> Coins here have no value. The key is made in your browser and stays in this browser's storage for this node's address. Back it up if you care about the test coins. Nothing is sent to any server except signed transactions.</div></div>
+<main class="wrap">
+<h1>Wallet</h1>
+<div id="none" class="card" style="display:none"><p>No wallet in this browser yet.</p><div class="row"><button id="create">Create wallet</button><button class="s" id="import">Import backup</button></div><textarea id="imp" placeholder="Paste backup JSON here" style="display:none;width:100%;height:90px"></textarea></div>
+<div id="have" style="display:none">
+<div class="card"><small>Your address</small><div class="mono" id="addr"></div><div class="row"><button class="s" id="copy">Copy address</button><button class="s" id="backup">Show backup</button></div><pre id="bk" class="mono" style="display:none"></pre></div>
+<div class="grid" style="margin-top:10px"><div class="card"><small>Balance</small><b id="bal">…</b></div><div class="card"><small>Next nonce</small><b id="nonce">…</b></div></div>
+<h2>Send</h2>
+<div class="row"><input id="to" placeholder="Recipient nlx1... address"></div>
+<div class="row"><input id="amt" inputmode="decimal" placeholder="Amount (tNLX)"><input id="fee" inputmode="decimal" value="0.0001" placeholder="Fee"></div>
+<div class="row"><button id="send">Sign and send</button></div>
+<p id="msg"></p>
+<h2>Recent activity</h2><table><tbody id="hist"></tbody></table>
+</div></main>
+<script>
+const U=1e8,$=id=>document.getElementById(id),KEY='nilex-testnet-wallet-v1';
+const fmt=n=>(n/U).toLocaleString('en-US',{maximumFractionDigits:8});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const unhex=h=>Uint8Array.from(h.match(/../g).map(x=>parseInt(x,16)));
+let W=null;
+async function build(jwkPriv,jwkPub){
+  const pub=await crypto.subtle.importKey('jwk',jwkPub,{name:'ECDSA',namedCurve:'P-256'},true,['verify']);
+  const priv=await crypto.subtle.importKey('jwk',jwkPriv,{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+  const spki=hex(await crypto.subtle.exportKey('spki',pub));
+  const addr='nlx1'+hex(await crypto.subtle.digest('SHA-256',unhex(spki))).slice(0,40);
+  return {priv,spki,addr,jwkPriv,jwkPub};
+}
+function store(w){try{localStorage.setItem(KEY,JSON.stringify({priv:w.jwkPriv,pub:w.jwkPub}))}catch(e){$('msg').innerHTML='<span class="err">This browser blocked storage. Make a backup now, the wallet will be gone on reload.</span>'}}
+async function create(){const k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+  W=await build(await crypto.subtle.exportKey('jwk',k.privateKey),await crypto.subtle.exportKey('jwk',k.publicKey));store(W);start()}
+async function load(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+  if(s){W=await build(s.priv,s.pub);start()}else $('none').style.display='block'}
+async function start(){$('none').style.display='none';$('have').style.display='block';$('addr').textContent=W.addr;refresh();setInterval(refresh,5000)}
+async function refresh(){try{const a=await fetch('/address/'+W.addr).then(r=>r.json());$('bal').textContent=fmt(a.balance)+' tNLX';$('nonce').textContent=a.nonce+1;W.nonce=a.nonce;
+  $('hist').innerHTML=a.txs.map(t=>`<tr><td>block ${t.height}</td><td>${t.to===W.addr?'received':'sent'}</td><td>${fmt(t.amount)}</td><td class="mono"><a href="/#t${t.id}">${esc(t.id.slice(0,10))}…</a></td></tr>`).join('')||'<tr><td>No activity yet. Mine some blocks to this address: <span class="mono">nilex mine '+W.addr+'</span></td></tr>'}catch(e){$('bal').textContent='node unreachable'}}
+const units=s=>{if(!/^\d+(\.\d{1,8})?$/.test(s))return null;return Math.round(parseFloat(s)*U)};
+async function send(){
+  const to=$('to').value.trim(),amount=units($('amt').value.trim()),fee=units($('fee').value.trim());
+  if(!/^nlx1[0-9a-f]{40}$/.test(to))return $('msg').innerHTML='<span class="err">Recipient must be an nlx1... address.</span>';
+  if(!amount||fee===null)return $('msg').innerHTML='<span class="err">Enter a valid amount and fee (up to 8 decimals).</span>';
+  const a=await fetch('/address/'+W.addr).then(r=>r.json());
+  const t={from:W.spki,to,amount,fee,nonce:a.nonce+1};
+  const payload=JSON.stringify([t.from,t.to,t.amount,t.fee,t.nonce]);
+  t.sig=hex(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},W.priv,new TextEncoder().encode(payload)));
+  const r=await fetch('/tx',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(t)}).then(r=>r.json());
+  $('msg').innerHTML=r.ok?'<span class="ok">Sent. It confirms when a miner includes it in a block. Tx '+esc((r.id||'').slice(0,12))+'…</span>':'<span class="err">Rejected: '+esc(r.error)+'</span>';refresh();
+}
+$('create').onclick=create;
+$('import').onclick=async()=>{const t=$('imp');if(t.style.display==='none'){t.style.display='block';return}
+  try{const s=JSON.parse(t.value);W=await build(s.priv,s.pub);store(W);start()}catch(e){alert('Not a valid backup')}};
+$('copy').onclick=()=>navigator.clipboard.writeText(W.addr);
+$('backup').onclick=()=>{const p=$('bk');p.textContent=JSON.stringify({priv:W.jwkPriv,pub:W.jwkPub});p.style.display=p.style.display==='none'?'block':'none'};
+$('send').onclick=send;
+load();
+</script></body></html>

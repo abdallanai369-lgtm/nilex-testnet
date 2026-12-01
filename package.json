@@ -1,0 +1,1 @@
+{ "name": "nilex-chain", "version": "0.1.0", "description": "NILEX testnet: a small proof-of-work blockchain with wallet, miner and block explorer. No monetary value.", "license": "MIT", "private": false, "engines": { "node": ">=20" }, "bin": { "nilex": "bin/nilex.js" }, "scripts": { "test": "NILEX_POW_BITS=8 node --test test/*.test.js", "node": "node bin/nilex.js node" } }
