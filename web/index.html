@@ -1,6 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NILEX Explorer (testnet)</title><link rel="stylesheet" href="style.css"></head><body>
 <header><div class="wrap"><nav><b>NILEX</b><a class="on" href="index.html">Explorer</a><a href="wallet.html">Wallet</a></nav></div></header>
 <div class="warn"><div class="wrap"><b>Testnet.</b> No monetary value. Not for sale, not listed, no price. Do not send real money to anyone for this coin.</div></div>
+<div class="warn" id="demo" style="display:none"><div class="wrap"><b>Demo mode.</b> The chain below is simulated in your browser because no live node is reachable from this page. Run one locally (<span class="mono">node bin/nilex.js node</span>) or add <span class="mono">?node=http://host:8645</span> to the address for real data.</div></div>
 <main class="wrap">
 <h1>Block explorer</h1>
 <div class="row"><input id="q" placeholder="Block height, block hash, tx id or nlx1... address"><button id="go">Search</button></div>
@@ -17,10 +18,42 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const short=(s,n=10)=>esc(s.slice(0,n)+'…'+s.slice(-6));
 const NODE=(new URLSearchParams(location.search).get('node')||'').replace(/\/$/,'');
-const api=p=>fetch(NODE+p).then(r=>r.json());
 const ago=t=>{const s=Math.max(0,Math.round((Date.now()-t)/1000));return s<90?s+'s ago':s<5400?Math.round(s/60)+'m ago':Math.round(s/3600)+'h ago'};
 async function addrOf(pub){const d=await crypto.subtle.digest('SHA-256',Uint8Array.from(pub.match(/../g).map(h=>parseInt(h,16))));return 'nlx1'+[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,40)}
+let DEMO=false,DEMO_DATA=null;
+const rndHex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,'0')).join('');
+function makeDemo(){
+  const H=24,blocks=[];let prev=rndHex(32);const t0=Date.now()-H*20000;
+  const miners=[...Array(3)].map(()=>'nlx1'+rndHex(20));
+  for(let h=0;h<=H;h++){
+    const txs=[{id:rndHex(32),from:'00'.repeat(33),to:miners[h%3],amount:50*U,fee:0,nonce:0}];
+    for(let i=0;i<h%4;i++)txs.push({id:rndHex(32),from:rndHex(33),to:'nlx1'+rndHex(20),amount:Math.round((1+Math.random()*40)*U),fee:10000,nonce:i+1});
+    const b={height:h,hash:rndHex(32),prevHash:prev,miner:miners[h%3],nonce:Math.floor(Math.random()*1e6),timestamp:t0+h*20000,target:'000000'+rndHex(3),txs};
+    blocks.push(b);prev=b.hash;
+  }
+  const pool=[...Array(3)].map(()=>({id:rndHex(32),from:rndHex(33),to:'nlx1'+rndHex(20),amount:Math.round((1+Math.random()*10)*U),fee:10000,nonce:1}));
+  return{blocks,pool,height:H};
+}
+async function demoApi(p){
+  const d=DEMO_DATA;
+  if(p==='/status')return{height:d.height,symbol:'tNLX',supply:(d.height+1)*50*U,reward:50*U,mempool:d.pool.length,peers:[],blockTimeSec:20};
+  if(p.startsWith('/recent'))return[...d.blocks].reverse().slice(0,15).map(b=>({height:b.height,hash:b.hash,miner:b.miner,txs:b.txs.length,timestamp:b.timestamp}));
+  if(p==='/mempool')return d.pool;
+  if(p.startsWith('/block/')){const q=p.slice(7);const b=/^\d+$/.test(q)?d.blocks[+q]:d.blocks.find(x=>x.hash===q);return b||{error:'not found'}}
+  if(p.startsWith('/tx/')){const id=p.slice(4);for(const b of d.blocks){const t=b.txs.find(x=>x.id===id);if(t)return Object.assign({},t,{status:'confirmed',height:b.height})}const t=d.pool.find(x=>x.id===id);return t?Object.assign({},t,{status:'pending'}):{error:'not found'}}
+  if(p.startsWith('/address/')){const a=p.slice(9);let bal=0;const txs=[];
+    for(const b of d.blocks)for(const t of b.txs){const fa=await addrOf(t.from);
+      if(t.to===a){bal+=t.amount;txs.push({id:t.id,height:b.height,to:t.to,amount:t.amount})}
+      else if(fa===a){bal-=t.amount+t.fee;txs.push({id:t.id,height:b.height,to:t.to,amount:t.amount})}}
+    return{address:a,balance:bal,txs:txs.slice(-20).reverse()}}
+  return{error:'not found'};
+}
+const api=p=>DEMO?demoApi(p):fetch(NODE+p).then(r=>r.json());
 async function refresh(){
+  let live=true;
+  try{const r=await fetch(NODE+'/status');if(!r.ok)throw 0;await r.json()}catch(e){live=false}
+  DEMO=!live;$('demo').style.display=DEMO?'block':'none';
+  if(DEMO&&!DEMO_DATA)DEMO_DATA=makeDemo();
   try{
     const s=await api('/status');
     $('stats').innerHTML=[['Height',s.height],['Supply',fmt(s.supply)+' '+s.symbol],['Block reward',fmt(s.reward)],['Pending txs',s.mempool],['Peers',s.peers.length],['Block time target',s.blockTimeSec+'s']].map(([a,b])=>`<div class="card"><small>${a}</small><b>${esc(b)}</b></div>`).join('');
@@ -47,6 +80,5 @@ async function show(q){
 $('go').onclick=()=>{location.hash=$('q').value.trim()};
 $('q').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
 addEventListener('hashchange',()=>show(location.hash));
-if(location.hash)show(location.hash);
-refresh();setInterval(refresh,5000);
+refresh().then(()=>{if(location.hash)show(location.hash)});setInterval(refresh,5000);
 </script></body></html>
