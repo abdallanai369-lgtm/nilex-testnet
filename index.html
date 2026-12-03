@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NILEX | شبكة تجريبية لبلوك تشين إثبات العمل</title>
+<meta name="description" content="NILEX: شبكة تجريبية (testnet) لبلوك تشين إثبات عمل حقيقي: عقدة، تعدين، محفظة ومستكشف بلوكات. عملة tNLX بلا قيمة مالية.">
+<meta name="theme-color" content="#070b14">
+<meta property="og:title" content="NILEX testnet">
+<meta property="og:description" content="بلوك تشين إثبات عمل تجريبي: عقدة ومحفظة ومستكشف. بلا قيمة مالية.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070b14'/%3E%3Ctext x='32' y='43' font-size='30' font-weight='700' text-anchor='middle' fill='%2300e0b8' font-family='sans-serif'%3EN%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#070b14;--card:#0e1524;--line:#1c2740;--ink:#eaf0ff;--mut:#93a0bd;--acc:#00e0b8;--acc2:#4d7cff;--warn:#2a210a;--warnl:#7a5f12;--warnt:#ffd777}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(60% 40% at 50% -5%,#10305a55,transparent),var(--bg);color:var(--ink);font:16px/1.8 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+a{color:var(--acc)}a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 18px}
+.warn{background:var(--warn);border-bottom:1px solid var(--warnl);color:var(--warnt);padding:10px 0;font-size:14px;text-align:center}
+header{position:sticky;top:0;z-index:5;background:#070b14ec;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav{display:flex;align-items:center;justify-content:space-between;height:58px;gap:12px}
+nav b{font-size:20px;letter-spacing:.08em}nav b i{font-style:normal;color:var(--acc)}
+nav div{display:flex;gap:16px;flex-wrap:wrap}nav a{color:var(--mut);text-decoration:none;font-size:14px}nav a:hover{color:#fff}
+.hero{text-align:center;padding:72px 0 48px}
+.pill{display:inline-block;border:1px solid var(--warnl);color:var(--warnt);background:var(--warn);border-radius:99px;padding:4px 14px;font-size:13px;margin-bottom:18px}
+h1{font-size:clamp(34px,7vw,64px);line-height:1.2;margin:0 0 14px;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--mut);max-width:640px;margin:0 auto 28px}
+.btn{display:inline-block;padding:13px 26px;border-radius:99px;font-weight:700;text-decoration:none;border:0;font:inherit;font-weight:700;cursor:pointer}
+.btn.p{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#04121a}
+.btn.o{border:1px solid #ffffff30;color:#fff;margin-inline-start:8px}
+section{padding:40px 0}h2{font-size:26px;margin:0 0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card h3{margin:0 0 6px;font-size:17px}.card p{margin:0;color:var(--mut);font-size:14.5px}
+.stat b{display:block;font-size:26px;color:var(--acc);direction:ltr;text-align:right}.stat span{color:var(--mut);font-size:13.5px}
+.code{position:relative;background:#050912;border:1px solid var(--line);border-radius:12px;padding:14px 16px;direction:ltr;text-align:left;font:13.5px/1.7 ui-monospace,Menlo,Consolas,monospace;overflow:auto;margin:10px 0;white-space:pre}
+.cp{position:absolute;top:8px;right:8px;background:#162036;color:var(--mut);border:1px solid var(--line);border-radius:8px;padding:3px 10px;font:12px system-ui;cursor:pointer}
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.links a.card{text-decoration:none;color:inherit;display:block;transition:.2s}.links a.card:hover{border-color:var(--acc)}
+.links b{color:var(--acc);display:block;margin-bottom:4px}
+.note{border:1px solid var(--warnl);background:var(--warn);color:var(--warnt);border-radius:14px;padding:16px 18px;font-size:15px}
+.note ul{margin:8px 0 0;padding-inline-start:20px}
+footer{border-top:1px solid var(--line);color:var(--mut);text-align:center;padding:26px 0;font-size:13.5px}
+@media(max-width:560px){.btn.o{margin:10px 0 0}}
+</style>
+</head>
+<body>
+<div class="warn"><b>شبكة تجريبية فقط.</b> عملة tNLX ملهاش أي قيمة مالية، مش للبيع، ومش متسجلة في أي منصة.</div>
+<header><div class="wrap"><nav><b>NIL<i>E</i>X</b><div><a href="#about">إيه هو</a><a href="#how">إزاي يشتغل</a><a href="#try">جرّب</a><a href="#limits">حدود المشروع</a></div></nav></div></header>
+
+<main class="wrap">
+<div class="hero">
+<span class="pill">TESTNET · بلا قيمة مالية</span>
+<h1>NILEX</h1>
+<p>بلوك تشين حقيقي بنظام إثبات العمل، مكتوب بـ Node.js من غير مكتبات خارجية: عقدة كاملة، تعدين، محفظة ومستكشف بلوكات. مشروع تعليمي وعرض تقني ضمن أعمال TITAN Digital، بيوضح إزاي بتشتغل سلاسل البلوكات. مش عرض لبيع أو تداول أي عملة.</p>
+<a class="btn p" href="web/index.html">افتح المستكشف</a><a class="btn o" href="web/wallet.html">افتح المحفظة</a>
+</div>
+
+<section id="about"><h2>إيه هو NILEX؟</h2>
+<div class="grid">
+<div class="card"><h3>🔗 سلسلة بلوكات كاملة</h3><p>كل بلوك بيتراجع من أي عقدة. الأطول من حيث الشغل المتراكم هو اللي بيكسب، وفي إعادة ترتيب تلقائية لو ظهر فورك أثقل.</p></div>
+<div class="card"><h3>⛏️ إثبات عمل</h3><p>تعدين بخوارزمية SHA-256 المزدوجة وصعوبة بتتظبط كل 20 بلوك.</p></div>
+<div class="card"><h3>🔐 محفظة بتوقيع رقمي</h3><p>مفاتيح ECDSA P-256، وكل معاملة ليها nonce فمينفعش تتكرر.</p></div>
+<div class="card"><h3>🧪 اتساق بالاختبارات</h3><p>12 اختبار آلي في المستودع بيغطوا السلسلة والعقدة والمحفظة.</p></div>
+</div></section>
+
+<section id="how"><h2>قواعد السلسلة</h2>
+<div class="grid">
+<div class="card stat"><b>20s</b><span>الوقت المستهدف للبلوك</span></div>
+<div class="card stat"><b>50 tNLX</b><span>مكافأة البلوك، بتتنصف كل 210,000 بلوك</span></div>
+<div class="card stat"><b>21,000,000</b><span>الحد الأقصى للعملات التجريبية</span></div>
+<div class="card stat"><b>0</b><span>premine. مفيش أرصدة اتوزعت مسبقًا</span></div>
+</div></section>
+
+<section id="try"><h2>جرّب بنفسك</h2>
+<div class="links">
+<a class="card" href="web/index.html"><b>مستكشف البلوكات</b>بيعرض البلوكات والمعاملات. لو مفيش عقدة شغالة بيتحول لوضع محاكاة (Demo) ويقولك ده بوضوح.</a>
+<a class="card" href="web/wallet.html"><b>المحفظة</b>اعمل مفتاح وعنوان nlx1 وابعت معاملة موقّعة على عقدة تشغّلها بنفسك.</a>
+<a class="card" href="https://github.com/abdallanai369-lgtm/nilex-testnet/blob/main/src/miner.js"><b>الماينر (سطر الأوامر)</b>التعدين شغال من الطرفية عبر Node. مفيش ماينر جوه المتصفح. الأوامر تحت.</a>
+<a class="card" href="https://github.com/abdallanai369-lgtm/nilex-testnet"><b>الكود المفتوح</b>كل الملفات والاختبارات على GitHub.</a>
+</div>
+<h3 style="margin-top:26px">شغّل عقدة وماينر على جهازك (Node 20+)</h3>
+<div class="code" id="c1"><button class="cp" data-c="c1">نسخ</button>git clone https://github.com/abdallanai369-lgtm/nilex-testnet.git
+cd nilex-testnet
+node bin/nilex.js node          # عقدة + مستكشف على http://127.0.0.1:8645
+node bin/nilex.js wallet-new    # محفظة جديدة (خلي الملف سري)
+node bin/nilex.js mine          # تعدين على عنوان محفظتك
+node bin/nilex.js balance
+node bin/nilex.js send nlx1... 1.5</div>
+</section>
+
+<section id="limits"><h2>حدود المشروع (اقراها)</h2>
+<div class="note"><b>NILEX تجربة تعليمية، مش منتج مالي.</b>
+<ul>
+<li>ده مشروع تقني في البورتفوليو. وحدات tNLX مالهاش قيمة مالية، ومفيش بيع ولا تداول ولا استثمار، ومحدش بيقبل دفع مقابلها. لو حد طلب منك فلوس مقابل NILEX فده مش المشروع ده.</li>
+<li>الكود مش متراجع أمنيًا ومتستخدمش لحفظ أي حاجة ليها قيمة.</li>
+<li>مفيش شبكة رئيسية (mainnet) عامة. ممكن تتغير القواعد وتتصفّر السلسلة.</li>
+<li>التداول أو الدفع بالعملات الرقمية في مصر من غير ترخيص من البنك المركزي مقيّد، وأي خطوة أبعد من تشغيل الشبكة التجريبية تحتاج مراجعة قانونية.</li>
+<li>التعدين بـ JavaScript بطيء عمدًا لتبسيط الكود.</li>
+</ul>
+<p style="margin:10px 0 0"><a href="https://github.com/abdallanai369-lgtm/nilex-testnet/blob/main/DISCLAIMER.md">نص إخلاء المسؤولية الكامل</a> · <a href="https://github.com/abdallanai369-lgtm/nilex-testnet/blob/main/README.md">README بالإنجليزية</a></p></div>
+</section>
+</main>
+<footer><div class="wrap">NILEX testnet · مشروع من TITAN Digital · بلا قيمة مالية</div></footer>
+<script>
+document.querySelectorAll('.cp').forEach(b=>b.addEventListener('click',()=>{const el=document.getElementById(b.dataset.c);const t=el.innerText.replace(/^نسخ\n?/,'');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{b.textContent='اتنسخ'}).catch(()=>{const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='حدد وانسخ'});setTimeout(()=>b.textContent='نسخ',1800)}));
+</script>
+</body>
+</html>
